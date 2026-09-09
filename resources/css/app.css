@@ -1,0 +1,891 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+[x-cloak] {
+    display: none !important;
+}
+
+/*
+ * ============================================================
+ *  PALET TERPUSAT
+ * ============================================================
+ * Semua warna sistem didefinisikan di sini, satu kali, dengan nama
+ * berdasarkan PERANNYA (--bg-kartu, --teks-redup) bukan wujudnya
+ * (--putih, --abu-muda) — supaya namanya tetap masuk akal di mode gelap.
+ *
+ * Warna peran ditulis sebagai angka kanal RGB tanpa fungsi rgb(), karena
+ * tailwind.config.js membungkusnya jadi rgb(var(--x) / <alpha-value>).
+ * Format itulah yang membuat bg-bps-blue/10 tetap berfungsi.
+ *
+ * Warna yang tidak butuh transparansi (badge, irisan grafik) ditulis
+ * sebagai warna utuh supaya bisa langsung dipakai di style inline.
+ */
+@layer base {
+    :root {
+        /* --- Warna merek: nilainya sama di kedua mode --- */
+        --bps-blue: 27 117 187;         /* #1B75BB */
+        --bps-blue-dark: 20 90 146;     /* #145A92 */
+        --bps-orange: 247 148 30;       /* #F7941E */
+        --bps-green: 57 181 74;         /* #39B54A */
+
+        /* --- Permukaan & teks (mode terang, persis seperti sebelumnya) --- */
+        --bg-halaman: 238 243 248;      /* #EEF3F8 */
+        --bg-kartu: 255 255 255;        /* putih */
+        --teks-utama: 60 71 80;         /* #3C4750 */
+        --teks-redup: 107 118 131;      /* #6B7683 */
+        --garis: 226 234 243;           /* #E2EAF3 */
+
+        /* Bayangan kartu */
+        --bayangan: 0 0 0 / 0.05;
+        --bayangan-kuat: 0 0 0 / 0.1;
+
+        /* Sidebar (gradien biru BPS) */
+        --sidebar-dari: 27 117 187;
+        --sidebar-ke: 20 90 146;
+
+        /* --- Label status & prioritas --- */
+        --badge-netral-bg: #f3f4f6;
+        --badge-netral-teks: #374151;
+        --badge-biru-bg: rgb(27 117 187 / 0.1);
+        --badge-biru-teks: #1b75bb;
+        --badge-oranye-bg: rgb(247 148 30 / 0.15);
+        --badge-oranye-teks: #b45309;
+        --badge-ungu-bg: #f3e8ff;
+        --badge-ungu-teks: #7e22ce;
+        --badge-hijau-bg: rgb(57 181 74 / 0.15);
+        --badge-hijau-teks: #15803d;
+        --badge-merah-bg: #fee2e2;
+        --badge-merah-teks: #b91c1c;
+
+        /* Kotak galat (daftar kesalahan validasi) */
+        --galat-bg: #fef2f2;
+        --galat-garis: #fecaca;
+        --galat-teks: #991b1b;
+
+        /* --- Irisan grafik donat di halaman Laporan --- */
+        --grafik-selesai: #39b54a;
+        --grafik-menunggu: #a855f7;
+        --grafik-dikerjakan: #f7941e;
+        --grafik-diverifikasi: #1b75bb;
+        --grafik-diajukan: #9ca3af;
+    }
+
+    /*
+     * Mode gelap: hanya variabel yang perlu berubah yang ditulis ulang.
+     * Warna merek dibiarkan sama supaya identitas BPS tetap terjaga.
+     */
+    [data-theme='dark'] {
+        /* Abu-biru sangat gelap, bukan hitam pekat — lebih nyaman di mata */
+        --bg-halaman: 15 23 34;
+        --bg-kartu: 24 34 47;          /* sedikit lebih terang, kartu tetap "naik" */
+        --teks-utama: 226 232 240;     /* putih keabuan, bukan putih murni */
+        --teks-redup: 148 163 184;
+        --garis: 51 65 85;             /* masih terlihat, tidak hilang */
+
+        /* Bayangan diperkuat agar tetap terbaca di latar gelap */
+        --bayangan: 0 0 0 / 0.4;
+        --bayangan-kuat: 0 0 0 / 0.6;
+
+        /* Sidebar tetap bernuansa biru BPS, hanya diturunkan gelapnya */
+        --sidebar-dari: 17 68 112;
+        --sidebar-ke: 12 46 78;
+
+        /* Badge: latar jadi warna aslinya dengan transparansi rendah,
+           teksnya dicerahkan supaya tetap terbaca dan warnanya dikenali */
+        --badge-netral-bg: rgb(148 163 184 / 0.18);
+        --badge-netral-teks: #cbd5e1;
+        --badge-biru-bg: rgb(27 117 187 / 0.28);
+        --badge-biru-teks: #7dc4f5;
+        --badge-oranye-bg: rgb(247 148 30 / 0.22);
+        --badge-oranye-teks: #fbbf6b;
+        --badge-ungu-bg: rgb(168 85 247 / 0.22);
+        --badge-ungu-teks: #d8b4fe;
+        --badge-hijau-bg: rgb(57 181 74 / 0.22);
+        --badge-hijau-teks: #86e69a;
+        --badge-merah-bg: rgb(239 68 68 / 0.22);
+        --badge-merah-teks: #fca5a5;
+
+        --galat-bg: rgb(239 68 68 / 0.12);
+        --galat-garis: rgb(239 68 68 / 0.35);
+        --galat-teks: #fca5a5;
+
+        /* Irisan donat dicerahkan sedikit agar kontras di latar gelap */
+        --grafik-selesai: #4ade80;
+        --grafik-menunggu: #c084fc;
+        --grafik-dikerjakan: #fbbf24;
+        --grafik-diverifikasi: #60a5fa;
+        --grafik-diajukan: #94a3b8;
+    }
+
+    /*
+     * color-scheme memberi tahu browser mode apa yang sedang dipakai, sehingga
+     * kontrol bawaannya ikut menyesuaikan tanpa CSS tambahan: pemilih tanggal
+     * pada input date, tombol "Choose File", dan batang gulir.
+     */
+    :root {
+        color-scheme: light;
+    }
+
+    [data-theme='dark'] {
+        color-scheme: dark;
+    }
+
+    /* Peralihan halus saat mode diganti */
+    body {
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+}
+
+@layer components {
+    /*
+     * --- Label status & prioritas ---
+     * Warnanya diambil dari variabel, jadi mode gelap otomatis memakai versi
+     * latar transparan + teks cerah tanpa perlu menulis ulang komponennya.
+     */
+    .badge {
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap;
+    }
+
+    .badge-netral {
+        background-color: var(--badge-netral-bg);
+        color: var(--badge-netral-teks);
+    }
+
+    .badge-biru {
+        background-color: var(--badge-biru-bg);
+        color: var(--badge-biru-teks);
+    }
+
+    .badge-oranye {
+        background-color: var(--badge-oranye-bg);
+        color: var(--badge-oranye-teks);
+    }
+
+    .badge-ungu {
+        background-color: var(--badge-ungu-bg);
+        color: var(--badge-ungu-teks);
+    }
+
+    .badge-hijau {
+        background-color: var(--badge-hijau-bg);
+        color: var(--badge-hijau-teks);
+    }
+
+    .badge-merah {
+        background-color: var(--badge-merah-bg);
+        color: var(--badge-merah-teks);
+    }
+
+    /* Kotak daftar kesalahan validasi */
+    .kotak-galat {
+        @apply rounded-lg border p-4 text-sm;
+        background-color: var(--galat-bg);
+        border-color: var(--galat-garis);
+        color: var(--galat-teks);
+    }
+
+    /* Kotak pesan sukses (dipakai halaman yang belum memakai toast) */
+    .kotak-sukses {
+        @apply rounded-lg border p-4 text-sm;
+        background-color: var(--badge-hijau-bg);
+        border-color: rgb(var(--bps-green) / 0.3);
+        color: var(--badge-hijau-teks);
+    }
+
+    /* Gradien sidebar — di mode gelap tetap bernuansa biru BPS, hanya lebih pekat */
+    .sb-gradien {
+        background-image: linear-gradient(
+            to bottom,
+            rgb(var(--sidebar-dari)),
+            rgb(var(--sidebar-ke))
+        );
+    }
+
+    /* Arah tren pada kartu statistik */
+    .tren-naik {
+        color: var(--badge-hijau-teks);
+    }
+
+    .tren-turun {
+        color: var(--badge-merah-teks);
+    }
+
+    /* Isian formulir — dipakai komponen text/select/textarea-input */
+    .kolom-isian {
+        @apply rounded-md shadow-sm border-bps-border bg-bps-kartu text-bps-text
+               focus:border-bps-blue focus:ring-bps-blue;
+    }
+
+    .kolom-isian::placeholder {
+        color: rgb(var(--teks-redup));
+    }
+}
+
+/*
+ * Komponen dashboard (Gelombang 3).
+ * Ditulis dengan @apply supaya tetap memakai token palet BPS yang sama
+ * dengan halaman lain, tapi markup Blade-nya ringkas dan mudah dibaca.
+ */
+@layer components {
+    /*
+     * --- Tombol ---
+     * Sebelumnya gaya tombol ditulis ulang inline di beberapa view. Sekarang
+     * dipusatkan di sini: .btn untuk bentuk dasar, lalu satu class warna.
+     * Contoh: <button class="btn btn-primary">, <a class="btn btn-ghost">.
+     */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-transparent
+               font-semibold text-xs uppercase tracking-widest transition ease-in-out duration-150
+               focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50;
+    }
+
+    .btn-sm {
+        @apply px-3 py-1.5;
+    }
+
+    /* Aksi utama — oranye aksen SIPADECENG */
+    .btn-primary {
+        @apply bg-bps-orange text-white hover:brightness-95 focus:ring-bps-orange;
+    }
+
+    /* Aksi sekunder — biru identitas */
+    .btn-biru {
+        @apply bg-bps-blue text-white hover:bg-bps-blue-dark focus:ring-bps-blue;
+    }
+
+    /* Aksi positif — hijau (mis. menyetujui hasil) */
+    .btn-hijau {
+        @apply bg-bps-green text-white hover:brightness-95 focus:ring-bps-green;
+    }
+
+    /* Aksi merusak — merah (mis. hapus aset) */
+    .btn-hapus {
+        @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-500;
+    }
+
+    /* Outline putih — untuk tombol di atas latar gelap (hero landing page) */
+    .btn-outline-putih {
+        @apply bg-transparent text-white border-white/60 hover:bg-white/10 focus:ring-white;
+    }
+
+    /* Aksi netral / batal — outline */
+    .btn-ghost {
+        @apply bg-bps-kartu text-bps-text border-bps-border hover:bg-bps-bg focus:ring-bps-blue;
+    }
+
+    /*
+     * --- Kartu pilihan (radio yang tampil sebagai kartu) ---
+     * Radio aslinya disembunyikan (sr-only) tapi TETAP ADA di DOM, sehingga
+     * nama field dan nilainya tidak berubah bagi backend.
+     *
+     * :has(input:checked) artinya "elemen ini yang DI DALAMNYA ada input
+     * tercentang". Jadi gaya aktif ditempel ke <label>-nya, bukan ke radio.
+     * Tanpa :has(), hal ini dulu perlu JavaScript.
+     */
+    .choice {
+        @apply relative flex items-start gap-3 p-4 rounded-lg border-2 border-bps-border bg-bps-kartu
+               cursor-pointer transition hover:border-bps-orange/60;
+    }
+
+    .choice:has(input:checked) {
+        @apply border-bps-orange bg-bps-orange/10;
+    }
+
+    /* Titik penanda buatan sendiri, menggantikan bulatan bawaan browser */
+    .choice-dot {
+        @apply mt-0.5 w-4 h-4 shrink-0 rounded-full border-2 border-bps-border bg-bps-kartu transition;
+    }
+
+    .choice:has(input:checked) .choice-dot {
+        @apply border-bps-orange;
+        box-shadow: inset 0 0 0 3px rgb(var(--bps-orange));
+    }
+
+    /*
+     * --- Stepper alur status ---
+     * Garis penghubung digambar sebagai ::before tiap langkah, memanjang dari
+     * tengah langkah sebelumnya ke tengah langkah ini, sehingga selalu lurus
+     * segaris dengan bulatan berapa pun lebar kolomnya.
+     */
+    .stepper {
+        @apply flex items-start mt-4;
+    }
+
+    .step {
+        @apply relative flex-1 flex flex-col items-center gap-1.5 text-center px-1;
+    }
+
+    .step::before {
+        content: '';
+        position: absolute;
+        top: 0.8125rem; /* setengah tinggi bulatan (26px / 2) */
+        right: 50%;
+        left: -50%;
+        height: 2px;
+        background-color: rgb(var(--garis));
+    }
+
+    .step:first-child::before {
+        content: none; /* langkah pertama tidak punya garis ke kiri */
+    }
+
+    .step.done::before,
+    .step.now::before {
+        background-color: rgb(var(--bps-green)); /* jalur yang sudah dilewati */
+    }
+
+    .step-bulat {
+        @apply relative z-10 w-[26px] h-[26px] rounded-full border-2 border-bps-border bg-bps-kartu
+               text-bps-muted flex items-center justify-center text-[11px] font-semibold;
+    }
+
+    .step-label {
+        @apply text-[10px] leading-tight text-bps-muted;
+    }
+
+    .step.done .step-bulat {
+        @apply border-bps-green bg-bps-green text-white;
+    }
+
+    .step.done .step-label {
+        color: var(--badge-hijau-teks);
+    }
+
+    .step.now .step-bulat {
+        @apply border-bps-orange bg-bps-orange text-white;
+        box-shadow: 0 0 0 4px rgb(var(--bps-orange) / 0.25); /* highlight ring */
+    }
+
+    .step.now .step-label {
+        @apply font-semibold;
+        color: var(--badge-oranye-teks);
+    }
+
+    /*
+     * --- Filter bar di atas tabel ---
+     * Dipakai halaman Kelola Permintaan dan Tugas Desain Saya.
+     */
+    .fbar {
+        @apply flex flex-wrap items-end gap-3 rounded-lg border border-bps-border bg-bps-kartu shadow-sm p-4 mb-4;
+    }
+
+    .fbar-item {
+        @apply min-w-[9rem];
+    }
+
+    .fbar-info {
+        @apply ms-auto pb-2 text-sm text-bps-muted;
+    }
+
+    /* Teks kecil pelengkap di bawah nama/judul dalam sel tabel */
+    .sub {
+        @apply text-xs text-bps-muted;
+    }
+
+    /* --- Kartu form (dipakai halaman unggah hasil desain) --- */
+    .form-card {
+        @apply bg-bps-kartu rounded-lg border border-bps-border shadow-sm p-6;
+    }
+
+    .field-grid {
+        @apply grid gap-5 sm:grid-cols-2;
+    }
+
+    .field-full {
+        @apply sm:col-span-2;
+    }
+
+    /* Baris info read-only di dalam form-card */
+    .info-row {
+        @apply rounded-md bg-bps-bg border border-bps-border px-3 py-2 text-sm text-bps-text;
+    }
+
+    /* --- Daftar catatan (revisi) --- */
+    .note-list {
+        @apply space-y-3;
+    }
+
+    .note {
+        @apply rounded-md border border-bps-orange/40 bg-bps-orange/10 p-3;
+    }
+
+    .note-tanggal {
+        @apply text-xs text-bps-muted;
+    }
+
+    .note-isi {
+        @apply mt-1 text-sm text-bps-text whitespace-pre-line;
+    }
+
+    /*
+     * --- Alur pelayanan di landing page ---
+     * Gaya visualnya sengaja dibuat mirip stepper di halaman "Permintaan Saya",
+     * tapi versinya sendiri karena di sini kelima tahap ditampilkan netral
+     * (tanpa penanda done/now) dan tiap tahap punya kalimat penjelas.
+     *
+     * Di layar sempit kartunya menumpuk ke bawah dan garis penghubung
+     * disembunyikan; garis hanya muncul mulai breakpoint md.
+     */
+    .alur {
+        @apply grid gap-8 md:grid-cols-5 md:gap-4;
+    }
+
+    .alur-item {
+        @apply relative flex flex-col items-center text-center px-2;
+    }
+
+    @media (min-width: 768px) {
+        .alur-item::before {
+            content: '';
+            position: absolute;
+            top: 1.125rem; /* setengah tinggi bulatan (36px / 2) */
+            right: 50%;
+            left: -50%;
+            height: 2px;
+            background-color: rgb(var(--garis));
+        }
+
+        .alur-item:first-child::before {
+            content: none;
+        }
+    }
+
+    .alur-bulat {
+        @apply relative z-10 w-9 h-9 shrink-0 rounded-full bg-bps-blue text-white
+               flex items-center justify-center text-sm font-semibold;
+    }
+
+    .alur-judul {
+        @apply mt-3 font-heading font-semibold text-sm text-bps-text;
+    }
+
+    .alur-teks {
+        @apply mt-1 text-xs text-bps-muted leading-relaxed;
+    }
+
+    /*
+     * --- Sidebar: kelompok menu & mode ciut ---
+     *
+     * Mode ciut dikendalikan Alpine dengan menempelkan class .sidebar-ciut di
+     * pembungkus terluar. Efeknya sengaja dibatasi ke breakpoint lg ke atas
+     * lewat @media, supaya perilaku responsif di layar sempit (sidebar
+     * melayang penuh 250px) tidak ikut berubah.
+     */
+    .sb-group-label {
+        @apply px-4 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-white/45;
+    }
+
+    .sb-badge {
+        @apply ms-auto inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5
+               rounded-full bg-bps-orange text-white text-[10px] font-bold leading-none;
+    }
+
+    /* Titik pengganti badge saat sidebar diciutkan.
+       Hanya muncul di mode ciut pada layar lg ke atas (lihat @media di bawah). */
+    .sb-dot {
+        @apply absolute top-1.5 right-3 w-2 h-2 rounded-full bg-bps-orange;
+        display: none;
+    }
+
+    @media (min-width: 1024px) {
+        .sidebar-ciut .sb-aside {
+            width: 72px;
+        }
+
+        .sidebar-ciut .sb-main {
+            padding-left: 72px;
+        }
+
+        /* Teks disembunyikan, ikon dibiarkan dan ditaruh di tengah */
+        .sidebar-ciut .sb-label,
+        .sidebar-ciut .sb-group-label,
+        .sidebar-ciut .sb-brand-teks,
+        .sidebar-ciut .sb-badge,
+        .sidebar-ciut .sb-akun-teks {
+            display: none;
+        }
+
+        .sidebar-ciut .sb-link,
+        .sidebar-ciut .sb-brand,
+        .sidebar-ciut .sb-keluar {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .sidebar-ciut .sb-dot {
+            display: block;
+        }
+
+        /* Garis tipis sebagai pemisah kelompok, menggantikan label teks */
+        .sidebar-ciut .sb-group + .sb-group {
+            border-top: 1px solid rgb(255 255 255 / 0.15);
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+        }
+    }
+
+    /*
+     * --- Toast (notifikasi melayang kanan bawah) ---
+     */
+    .toast-wrap {
+        @apply fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-[min(22rem,calc(100vw-2rem))];
+    }
+
+    .toast {
+        @apply flex items-start gap-3 rounded-lg px-4 py-3 shadow-lg text-sm text-white;
+    }
+
+    .toast-sukses {
+        @apply bg-bps-green;
+    }
+
+    .toast-galat {
+        @apply bg-red-600;
+    }
+
+    .toast-tutup {
+        @apply -me-1 ms-1 shrink-0 rounded p-0.5 text-white/80 hover:text-white hover:bg-white/20 transition;
+    }
+
+    /* --- Baris kartu statistik --- */
+    .stat-row {
+        @apply grid gap-4 grid-cols-2 lg:grid-cols-3 xl:grid-cols-6;
+    }
+
+    .stat {
+        @apply bg-bps-kartu rounded-lg border border-bps-border shadow-sm p-4;
+    }
+
+    .stat-label {
+        @apply flex items-center gap-2 text-xs font-medium text-bps-muted;
+    }
+
+    .stat-dot {
+        @apply inline-block w-2 h-2 rounded-full shrink-0;
+    }
+
+    .stat-angka {
+        @apply mt-2 font-heading text-2xl font-bold text-bps-text leading-none;
+    }
+
+    .stat-tren {
+        @apply mt-1 text-[11px] font-medium;
+    }
+
+    /* --- Panel --- */
+    .grid2 {
+        @apply grid gap-6 lg:grid-cols-2;
+    }
+
+    .card {
+        @apply bg-bps-kartu rounded-lg border border-bps-border shadow-sm;
+    }
+
+    .card-judul {
+        @apply px-5 py-4 border-b border-bps-border font-heading font-semibold text-bps-text;
+    }
+
+    .card-isi {
+        @apply p-5;
+    }
+
+    .card-kosong {
+        @apply px-5 py-8 text-center text-sm text-bps-muted;
+    }
+
+    /* --- Daftar tenggat (deadline list) --- */
+    .dl {
+        @apply divide-y divide-bps-border;
+    }
+
+    .dl-item {
+        @apply flex items-center justify-between gap-3 px-5 py-3;
+    }
+
+    .hbadge {
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap;
+    }
+
+    .h-red {
+        background-color: var(--badge-merah-bg);
+        color: var(--badge-merah-teks);
+    }
+
+    .h-org {
+        background-color: var(--badge-oranye-bg);
+        color: var(--badge-oranye-teks);
+    }
+
+    /* --- Daftar beban kerja (workload list) --- */
+    .wl {
+        @apply space-y-4 p-5;
+    }
+
+    .wl-item {
+        @apply flex items-center gap-3;
+    }
+
+    .wl-avatar {
+        @apply w-9 h-9 shrink-0 rounded-full bg-bps-blue/10 text-bps-blue flex items-center justify-center text-xs font-semibold;
+    }
+
+    .track {
+        @apply mt-1 h-2 w-full rounded-full bg-bps-bg overflow-hidden;
+    }
+
+    .fill {
+        @apply h-full rounded-full bg-bps-blue;
+    }
+
+    /* --- Halaman laporan --- */
+    .rep-stats {
+        @apply grid gap-4 sm:grid-cols-3;
+    }
+
+    .chart-row {
+        @apply grid gap-6 lg:grid-cols-2;
+    }
+
+    /* Grafik bar horizontal */
+    .bar-c {
+        @apply space-y-4 p-5;
+    }
+
+    .bar-item {
+        @apply space-y-1;
+    }
+
+    .bar-head {
+        @apply flex items-center justify-between gap-2 text-sm;
+    }
+
+    .bar-track {
+        @apply h-3 w-full rounded-full bg-bps-bg overflow-hidden;
+    }
+
+    .bar-fill {
+        @apply h-full rounded-full bg-bps-blue;
+    }
+
+    /*
+     * Donut: lingkaran penuh yang diwarnai conic-gradient lewat style inline,
+     * lalu dilubangi tengahnya memakai pseudo-element putih.
+     */
+    .donut {
+        @apply flex flex-col sm:flex-row items-center gap-6 p-5;
+    }
+
+    .ring {
+        @apply relative w-40 h-40 shrink-0 rounded-full;
+    }
+
+    .ring::after {
+        content: '';
+        position: absolute;
+        inset: 26%;
+        border-radius: 9999px;
+        background: rgb(var(--bg-kartu));
+    }
+
+    .legend {
+        @apply flex-1 space-y-2 w-full;
+    }
+
+    .legend-item {
+        @apply flex items-center gap-2 text-sm;
+    }
+
+    .legend-dot {
+        @apply w-3 h-3 rounded-sm shrink-0;
+    }
+
+    /* --- Tabel --- */
+    .tbl {
+        @apply min-w-full divide-y divide-bps-border;
+    }
+
+    .tbl thead {
+        @apply bg-bps-bg;
+    }
+
+    .tbl th {
+        @apply px-4 py-3 text-left text-xs font-semibold text-bps-muted uppercase tracking-wider whitespace-nowrap;
+    }
+
+    .tbl tbody {
+        @apply divide-y divide-bps-border;
+    }
+
+    .tbl td {
+        @apply px-4 py-3 text-sm text-bps-text align-middle;
+    }
+
+    .tbl tbody tr {
+        @apply hover:bg-bps-bg/60 transition;
+    }
+}
+
+/*
+ * ============================================================
+ *  ATURAN CETAK (Unduh Laporan)
+ * ============================================================
+ * Halaman Laporan diunduh lewat dialog cetak peramban (Save as PDF),
+ * bukan pustaka PDF seperti dompdf — sebab grafik donatnya memakai
+ * conic-gradient yang tidak didukung dompdf dan akan rusak.
+ */
+
+/* Blok yang hanya muncul di kertas */
+.cetak-saja {
+    display: none;
+}
+
+@media print {
+    /*
+     * PALET CETAK.
+     * Ditulis untuk :root DAN [data-theme='dark'] supaya hasil cetak selalu
+     * berlatar putih dengan teks gelap, walaupun pengguna sedang memakai mode
+     * gelap — kalau tidak, halaman akan tercetak hitam pekat dan boros tinta.
+     */
+    :root,
+    [data-theme='dark'] {
+        --bg-halaman: 255 255 255;
+        --bg-kartu: 255 255 255;
+        --teks-utama: 33 41 48;
+        --teks-redup: 90 100 110;
+        --garis: 200 210 220;
+
+        --badge-netral-bg: #f3f4f6;
+        --badge-netral-teks: #374151;
+        --badge-biru-bg: rgb(27 117 187 / 0.12);
+        --badge-biru-teks: #145a92;
+        --badge-oranye-bg: rgb(247 148 30 / 0.18);
+        --badge-oranye-teks: #92400e;
+        --badge-ungu-bg: #f3e8ff;
+        --badge-ungu-teks: #6b21a8;
+        --badge-hijau-bg: rgb(57 181 74 / 0.18);
+        --badge-hijau-teks: #166534;
+        --badge-merah-bg: #fee2e2;
+        --badge-merah-teks: #991b1b;
+
+        /* Irisan donat kembali ke warna terang supaya jelas di kertas */
+        --grafik-selesai: #39b54a;
+        --grafik-menunggu: #a855f7;
+        --grafik-dikerjakan: #f7941e;
+        --grafik-diverifikasi: #1b75bb;
+        --grafik-diajukan: #9ca3af;
+
+        color-scheme: light;
+    }
+
+    /* Paksa peramban mencetak warna latar & gradien, bukan memutihkannya */
+    *,
+    *::before,
+    *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    html,
+    body {
+        background: #fff !important;
+    }
+
+    @page {
+        margin: 14mm;
+    }
+
+    /* Sembunyikan kerangka aplikasi & kontrol yang tidak perlu dicetak */
+    .sb-aside,
+    .tb-utama,
+    .tanpa-cetak,
+    .toast-wrap {
+        display: none !important;
+    }
+
+    /* Konten melebar penuh karena sidebar hilang */
+    .sb-main {
+        padding-left: 0 !important;
+    }
+
+    main {
+        padding: 0 !important;
+    }
+
+    .sb-main .max-w-7xl {
+        max-width: none !important;
+    }
+
+    /* Tampilkan kop & catatan kaki cetak */
+    .cetak-saja {
+        display: block;
+    }
+
+    .cetak-kop {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+        border-bottom: 2px solid #145a92;
+    }
+
+    .cetak-logo {
+        height: 46px;
+        width: auto;
+        object-fit: contain;
+    }
+
+    .cetak-instansi {
+        font-size: 11pt;
+        font-weight: 700;
+        color: #145a92;
+    }
+
+    .cetak-judul {
+        font-size: 13pt;
+        font-weight: 700;
+        color: #212930;
+    }
+
+    .cetak-meta {
+        margin-top: 2px;
+        font-size: 9pt;
+        color: #5a646e;
+    }
+
+    .cetak-kaki {
+        margin-top: 18px;
+        padding-top: 8px;
+        border-top: 1px solid #c8d2dc;
+        font-size: 8pt;
+        color: #5a646e;
+        text-align: center;
+    }
+
+    /* Jangan potong kartu/tabel di tengah antar halaman */
+    .card,
+    .stat,
+    .rep-stats,
+    .chart-row,
+    .donut,
+    .bar-item,
+    table,
+    tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* Bayangan tidak berguna di kertas, ganti dengan garis tegas */
+    .card,
+    .stat {
+        box-shadow: none !important;
+        border: 1px solid #c8d2dc !important;
+    }
+
+    /* Donat: pastikan lubang tengahnya putih, bukan warna kartu mode gelap */
+    .ring::after {
+        background: #fff !important;
+    }
+}
