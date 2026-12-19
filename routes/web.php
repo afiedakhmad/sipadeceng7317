@@ -50,6 +50,7 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
         Route::patch('pengguna/{user}', [PenggunaController::class, 'update'])->name('pengguna.update');
+        Route::patch('pengguna/{user}/password', [PenggunaController::class, 'gantiPassword'])->name('pengguna.password');
     });
 
 Route::middleware(['auth', 'role:editor'])

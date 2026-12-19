@@ -52,7 +52,12 @@
                                 <td>
                                     <div class="flex items-center gap-3">
                                         <span class="wl-avatar">{{ $inisial }}</span>
-                                        <span class="font-medium">{{ $item->name }}</span>
+                                        <div class="min-w-0">
+                                            <div class="font-medium">{{ $item->name }}</div>
+                                            @if ($item->username)
+                                                <div class="text-xs text-bps-muted">{{ $item->username }}</div>
+                                            @endif
+                                        </div>
                                     </div>
                                 </td>
 
@@ -88,7 +93,55 @@
                                             <button type="submit" class="btn btn-ghost btn-sm">
                                                 {{ __('Simpan') }}
                                             </button>
+
+                                            <button type="button" class="btn btn-ghost btn-sm"
+                                                    x-data
+                                                    x-on:click.prevent="$dispatch('open-modal', 'ganti-password-{{ $item->id }}')">
+                                                {{ __('Ganti Password') }}
+                                            </button>
                                         </form>
+
+                                        <x-modal name="ganti-password-{{ $item->id }}"
+                                                 :show="$errors->gantiPassword->isNotEmpty() && (int) old('id_pengguna') === $item->id"
+                                                 focusable>
+                                            <form method="POST" action="{{ route('admin.pengguna.password', $item) }}" class="p-6 space-y-4">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="id_pengguna" value="{{ $item->id }}">
+
+                                                <div>
+                                                    <h3 class="font-heading text-lg font-semibold text-bps-text">
+                                                        Ganti Password: {{ $item->name }}
+                                                    </h3>
+                                                    <p class="mt-1 text-sm text-bps-muted">
+                                                        Minimal 8 karakter. Setelah disimpan, {{ $item->name }} akan keluar dari semua perangkat dan harus masuk dengan password baru.
+                                                    </p>
+                                                </div>
+
+                                                <div>
+                                                    <x-input-label for="password_{{ $item->id }}" :value="__('Password Baru')" />
+                                                    <x-text-input id="password_{{ $item->id }}" name="password" type="password"
+                                                                  class="mt-1 block w-full" autocomplete="new-password" required />
+                                                </div>
+
+                                                <div>
+                                                    <x-input-label for="password_confirmation_{{ $item->id }}" :value="__('Ulangi Password Baru')" />
+                                                    <x-text-input id="password_confirmation_{{ $item->id }}" name="password_confirmation" type="password"
+                                                                  class="mt-1 block w-full" autocomplete="new-password" required />
+                                                </div>
+
+                                                <x-input-error :messages="$errors->gantiPassword->get('password')" />
+
+                                                <div class="flex justify-end gap-2">
+                                                    <button type="button" class="btn btn-ghost btn-sm" x-on:click="$dispatch('close')">
+                                                        {{ __('Batal') }}
+                                                    </button>
+                                                    <button type="submit" class="btn btn-primary btn-sm">
+                                                        {{ __('Simpan Password') }}
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </x-modal>
                                     @endif
                                 </td>
                             </tr>

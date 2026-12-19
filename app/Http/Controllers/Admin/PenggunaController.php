@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class PenggunaController extends Controller
@@ -71,5 +74,35 @@ class PenggunaController extends Controller
         ]);
 
         return back()->with('sukses', "Data {$user->name} berhasil diperbarui.");
+    }
+
+    /**
+     * Admin mengatur password baru untuk pegawai lain, mis. saat pegawai
+     * lupa password. Password akun sendiri tetap diganti lewat menu Profil.
+     */
+    public function gantiPassword(Request $request, User $user): RedirectResponse
+    {
+        if ($user->id === auth()->id()) {
+            return back()->withErrors([
+                'password' => 'Ganti password akun Anda sendiri lewat menu Profil.',
+            ], 'gantiPassword');
+        }
+
+        $validated = $request->validateWithBag('gantiPassword', [
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+
+        // Cast "hashed" pada model User meng-hash password secara otomatis.
+        $user->forceFill([
+            'password' => $validated['password'],
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        // Keluarkan pengguna itu dari semua perangkat yang sedang login.
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
+
+        return back()->with('sukses', "Password {$user->name} berhasil diganti.");
     }
 }
