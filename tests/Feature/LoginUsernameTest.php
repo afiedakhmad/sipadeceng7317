@@ -23,6 +23,14 @@ class LoginUsernameTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_kolom_password_punya_tombol_lihat(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Tampilkan password')
+            ->assertSee("lihat ? 'text' : 'password'", false);
+    }
+
     public function test_masih_bisa_masuk_dengan_email(): void
     {
         $user = User::factory()->create(['email' => 'rina@bps.go.id']);
