@@ -16,18 +16,10 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <!-- Peran -->
-        <div class="mt-4">
-            <x-input-label for="peran" :value="__('Peran')" />
-
-            <x-select-input id="peran" name="peran" class="block mt-1 w-full" required>
-                @foreach (\App\Models\User::PERAN as $nilai => $label)
-                    <option value="{{ $nilai }}" @selected(old('peran', 'pemohon') === $nilai)>{{ $label }}</option>
-                @endforeach
-            </x-select-input>
-
-            <x-input-error :messages="$errors->get('peran')" class="mt-2" />
-        </div>
+        <!-- Peran: pendaftaran mandiri selalu sebagai Pemohon -->
+        <p class="mt-4 text-sm text-gray-600">
+            {{ __('Akun baru terdaftar sebagai Pemohon. Peran lain diatur oleh Admin.') }}
+        </p>
 
         <!-- Tim -->
         <div class="mt-4">

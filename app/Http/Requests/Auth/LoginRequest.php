@@ -28,7 +28,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,7 +42,14 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Kolom "email" di formulir menerima email ATAU username.
+        // Ada tanda @ berarti email, selain itu dianggap username.
+        $login = Str::lower(trim((string) $this->string('email')));
+        $kolom = str_contains($login, '@') ? 'email' : 'username';
+
+        $kredensial = [$kolom => $login, 'password' => (string) $this->string('password')];
+
+        if (! Auth::attempt($kredensial, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

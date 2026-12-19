@@ -12,6 +12,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Pada database baru, kolom-kolom ini sudah dibuat oleh migration
+        // create_hasil_desain_table, jadi migration ini cukup dilewati.
+        if (Schema::hasColumn('hasil_desain', 'berkas')) {
+            return;
+        }
+
         Schema::table('hasil_desain', function (Blueprint $table) {
             $table->foreignId('id_permintaan')->constrained('permintaan')->cascadeOnDelete();
             $table->string('berkas');

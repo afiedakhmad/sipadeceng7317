@@ -22,7 +22,7 @@
             <div class="p-6">
                 <div class="flex flex-wrap items-center gap-3">
                     <h3 class="font-heading text-lg font-semibold text-bps-text">
-                        Selamat datang, {{ $user->name }}
+                        Halo, {{ $user->sapaan }}! 👋
                     </h3>
 
                     <span class="badge {{ $warnaBadge }}">

@@ -24,6 +24,20 @@
         </div>
 
         <div>
+            <x-input-label for="nickname" :value="__('Nama Panggilan')" />
+            <x-text-input id="nickname" name="nickname" type="text" class="mt-1 block w-full" :value="old('nickname', $user->nickname)" autocomplete="nickname" />
+            <p class="mt-1 text-sm text-gray-600">{{ __('Dipakai untuk menyapa Anda, mis. "Halo, Taufiq!".') }}</p>
+            <x-input-error class="mt-2" :messages="$errors->get('nickname')" />
+        </div>
+
+        @if ($user->username)
+            <div>
+                <x-input-label for="username" :value="__('Username')" />
+                <x-text-input id="username" type="text" class="mt-1 block w-full" :value="$user->username" disabled />
+            </div>
+        @endif
+
+        <div>
             <x-input-label for="email" :value="__('Email')" />
             <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />

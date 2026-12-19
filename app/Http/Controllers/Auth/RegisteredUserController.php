@@ -9,7 +9,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -34,7 +33,6 @@ class RegisteredUserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'peran' => ['required', Rule::in(array_keys(User::PERAN))],
             'tim' => ['nullable', 'string', 'max:255'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
@@ -42,7 +40,10 @@ class RegisteredUserController extends Controller
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'peran' => $validated['peran'],
+            // Pendaftaran mandiri selalu menjadi Pemohon. Peran lain
+            // (editor, admin, pimpinan) hanya bisa diberikan Admin lewat
+            // menu Manajemen Pengguna.
+            'peran' => 'pemohon',
             'tim' => $validated['tim'] ?? null,
             'password' => Hash::make($validated['password']),
         ]);

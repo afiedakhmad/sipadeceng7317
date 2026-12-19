@@ -10,79 +10,154 @@ use Illuminate\Support\Str;
 class PenggunaSeeder extends Seeder
 {
     /**
-     * Daftar pengguna SIPADECENG.
+     * Lokasi daftar pengguna. File ini SENGAJA tidak ikut ke Git
+     * (storage/app/private di-gitignore) supaya nama dan email pegawai
+     * tidak tersebar di repository.
      *
-     * Silakan tambah / ubah baris di bawah ini bila ada pegawai baru.
-     * Kolom peran hanya boleh diisi: pemohon, editor, admin, atau pimpinan.
-     * Satu orang hanya boleh punya SATU peran.
+     * Kolom CSV (baris pertama = judul kolom):
+     *   nama, nickname, username, email, tim, peran
+     *
+     * - username : dipakai untuk login (huruf kecil, tanpa spasi).
+     * - email    : boleh kosong, otomatis menjadi <username>@bps.go.id.
+     * - peran    : pemohon, editor, admin, atau pimpinan. Kosong = pemohon
+     *              untuk akun baru, dan TIDAK mengubah peran akun lama.
+     * - tim      : boleh kosong.
      */
-    private array $pengguna = [
-        // ---------- ADMIN ----------
-        ['nama' => 'Afied Akhmad',           'email' => 'afied.akhmad@bps.go.id',   'tim' => 'Tim Humas',   'peran' => 'admin'],
-
-        // ---------- EDITOR ----------
-        ['nama' => 'Muh. Taufiq Mukhtar',    'email' => 'taufiq.mukhtar@bps.go.id', 'tim' => 'Tim IPDS',    'peran' => 'editor'],
-        ['nama' => 'Izza Annisa Ramadhani',  'email' => 'izza.annisa@bps.go.id',    'tim' => 'Tim Hayati',  'peran' => 'editor'],
-        ['nama' => 'Dina Purnamasari',       'email' => 'dina.purnama@bps.go.id',   'tim' => 'Tim Sosial',  'peran' => 'editor'],
-        ['nama' => 'Almuyasa Vidia Dinata',  'email' => 'almuyasa.vidia@bps.go.id', 'tim' => 'Tim Umum',    'peran' => 'editor'],
-        ['nama' => 'Yanuar Krisna Pamuja',   'email' => 'krisna.pamuja@bps.go.id',  'tim' => 'Tim IPDS',    'peran' => 'editor'],
-        ['nama' => 'Nashif Satria Ramadhan', 'email' => 'nashif.satria@bps.go.id',  'tim' => 'Tim Ekonomi', 'peran' => 'editor'],
-
-        // ---------- PIMPINAN ----------
-        ['nama' => 'Andi Cakra Atmajaya',    'email' => 'andi.cakra@bps.go.id',     'tim' => 'Pimpinan',    'peran' => 'pimpinan'],
-
-        // ---------- PEMOHON ----------
-        ['nama' => 'Fadli Lantera',          'email' => 'fadli.lantera@bps.go.id',  'tim' => 'Tim Hayati',  'peran' => 'pemohon'],
-        ['nama' => 'Ridwan',                 'email' => 'ridwan@bps.go.id',         'tim' => 'Tim Ekonomi', 'peran' => 'pemohon'],
-
-        // Dua nama di bawah muncul di data LKE Kehumasan 2026 tetapi belum ada
-        // di daftar akun. Ditambahkan sebagai pemohon agar data permintaan
-        // tidak menggantung tanpa pemilik. Mohon periksa ejaan email-nya.
-        ['nama' => 'Sintya Dwi Lestari',     'email' => 'sintya.dwi@bps.go.id',     'tim' => 'Tim Ekonomi', 'peran' => 'pemohon'],
-        ['nama' => 'Isti Samrotul Hidayati', 'email' => 'isti.samrotul@bps.go.id',  'tim' => 'Tim Sosial',  'peran' => 'pemohon'],
-    ];
+    public static function lokasiBerkas(): string
+    {
+        return storage_path('app/private/pengguna.csv');
+    }
 
     public function run(): void
     {
+        $berkas = self::lokasiBerkas();
+
+        if (! is_file($berkas)) {
+            $this->command->error('Berkas daftar pengguna tidak ditemukan: '.$berkas);
+            $this->command->line('Unggah pengguna.csv ke folder storage/app/private, lalu jalankan lagi.');
+
+            return;
+        }
+
         $baru = [];
+        $diperbarui = 0;
+        $dilewati = [];
 
-        foreach ($this->pengguna as $data) {
-            // Cari dulu berdasarkan email. Kalau sudah ada, akun TIDAK dibuat ulang
-            // dan kata sandinya TIDAK ditimpa (bisa saja sudah diganti pemiliknya).
-            $user = User::where('email', $data['email'])->first();
+        foreach ($this->bacaCsv($berkas) as $nomor => $data) {
+            $username = Str::lower(trim($data['username'] ?? ''));
+            $nama = trim($data['nama'] ?? '');
 
-            if ($user) {
-                $user->name  = $data['nama'];
-                $user->peran = $data['peran'];
-                $user->tim   = $data['tim'];
-                $user->save();
+            if ($username === '' || $nama === '') {
+                $dilewati[] = "baris {$nomor}: nama atau username kosong";
+
                 continue;
             }
 
-            // Akun baru: buatkan kata sandi acak yang berbeda untuk setiap orang.
+            $email = Str::lower(trim($data['email'] ?? '')) ?: $username.'@bps.go.id';
+            $peran = Str::lower(trim($data['peran'] ?? ''));
+
+            if ($peran !== '' && ! isset(User::PERAN[$peran])) {
+                $dilewati[] = "baris {$nomor} ({$nama}): peran '{$peran}' tidak dikenal";
+
+                continue;
+            }
+
+            // Cocokkan akun lama: username dulu, lalu email, lalu nama lengkap.
+            $user = User::where('username', $username)->first()
+                ?? User::where('email', $email)->first()
+                ?? User::where('name', $nama)->first();
+
+            if ($user) {
+                // Akun lama: data diperbarui, kata sandi TIDAK disentuh.
+                $user->name = $nama;
+                $user->username = $username;
+                $user->nickname = trim($data['nickname'] ?? '') ?: $user->nickname;
+                if ($peran !== '') {
+                    $user->peran = $peran;
+                }
+                if (trim($data['tim'] ?? '') !== '') {
+                    $user->tim = trim($data['tim']);
+                }
+                $user->save();
+                $diperbarui++;
+
+                continue;
+            }
+
+            if (User::where('email', $email)->exists()) {
+                $dilewati[] = "baris {$nomor} ({$nama}): email {$email} sudah dipakai akun lain";
+
+                continue;
+            }
+
+            // Akun baru: kata sandi acak yang berbeda untuk setiap orang.
             $sandi = Str::password(10, true, true, false, false);
 
-            $user = new User();
-            $user->name              = $data['nama'];
-            $user->email             = $data['email'];
-            $user->password          = Hash::make($sandi);
-            $user->peran             = $data['peran'];
-            $user->tim               = $data['tim'];
+            $user = new User;
+            $user->name = $nama;
+            $user->nickname = trim($data['nickname'] ?? '') ?: null;
+            $user->username = $username;
+            $user->email = $email;
+            $user->password = Hash::make($sandi);
+            $user->peran = $peran ?: 'pemohon';
+            $user->tim = trim($data['tim'] ?? '') ?: null;
             $user->email_verified_at = now();
             $user->save();
 
-            $baru[] = [$data['nama'], $data['email'], $data['peran'], $sandi];
+            $baru[] = [$nama, $username, $user->peran, $sandi];
+        }
+
+        $this->command->info("Akun lama diperbarui: {$diperbarui}");
+
+        foreach ($dilewati as $alasan) {
+            $this->command->warn('Dilewati: '.$alasan);
         }
 
         if (empty($baru)) {
-            $this->command->info('Tidak ada akun baru. Semua pengguna sudah ada dan datanya diperbarui.');
+            $this->command->info('Tidak ada akun baru.');
+
             return;
         }
 
         $this->command->newLine();
         $this->command->info('=== AKUN BARU BESERTA KATA SANDI AWAL ===');
         $this->command->warn('Catat sekarang juga. Daftar ini hanya muncul satu kali.');
-        $this->command->table(['Nama', 'Email', 'Peran', 'Kata Sandi Awal'], $baru);
+        $this->command->table(['Nama', 'Username', 'Peran', 'Kata Sandi Awal'], $baru);
         $this->command->warn('Bagikan kata sandi secara pribadi, lalu minta pegawai menggantinya lewat menu Profil.');
+    }
+
+    /**
+     * Baca CSV menjadi daftar baris berkunci judul kolom (huruf kecil).
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function bacaCsv(string $berkas): array
+    {
+        $handle = fopen($berkas, 'r');
+        $judul = null;
+        $baris = [];
+        $nomor = 1;
+
+        while (($kolom = fgetcsv($handle, escape: '')) !== false) {
+            if ($judul === null) {
+                // Buang BOM Excel di awal file bila ada.
+                $kolom[0] = preg_replace('/^\xEF\xBB\xBF/', '', $kolom[0] ?? '');
+                $judul = array_map(fn ($j) => Str::lower(trim($j)), $kolom);
+
+                continue;
+            }
+
+            $nomor++;
+
+            if (count(array_filter($kolom, fn ($k) => trim((string) $k) !== '')) === 0) {
+                continue;
+            }
+
+            $baris[$nomor] = array_combine($judul, array_pad(array_slice($kolom, 0, count($judul)), count($judul), ''));
+        }
+
+        fclose($handle);
+
+        return $baris;
     }
 }

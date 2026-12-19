@@ -27,7 +27,7 @@ class PeranTest extends TestCase
 
             $this->actingAs($user)->get('/dashboard')
                 ->assertOk()
-                ->assertSee('Selamat datang, Budi')
+                ->assertSee('Halo, Budi!')
                 ->assertSee($teks[0])
                 ->assertSee($teks[1])
                 ->assertSee('IPDS');
@@ -61,12 +61,13 @@ class PeranTest extends TestCase
             ->get('/uji-role')->assertForbidden();
     }
 
-    public function test_registrasi_menyimpan_peran_dan_tim(): void
+    public function test_registrasi_selalu_menjadi_pemohon_dan_menyimpan_tim(): void
     {
+        // Peran yang dikirim dari luar formulir diabaikan.
         $this->post('/register', [
             'name' => 'Siti',
             'email' => 'siti@example.com',
-            'peran' => 'editor',
+            'peran' => 'admin',
             'tim' => 'Humas',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -74,23 +75,21 @@ class PeranTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'siti@example.com',
-            'peran' => 'editor',
+            'peran' => 'pemohon',
             'tim' => 'Humas',
         ]);
     }
 
-    public function test_registrasi_menolak_peran_ngawur(): void
+    public function test_registrasi_tanpa_peran_tetap_pemohon(): void
     {
         $this->post('/register', [
-            'name' => 'Hacker',
-            'email' => 'hacker@example.com',
-            'peran' => 'superadmin',
+            'name' => 'Budi',
+            'email' => 'budi@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ])->assertSessionHasErrors('peran');
+        ])->assertRedirect(route('dashboard', absolute: false));
 
-        $this->assertDatabaseMissing('users', ['email' => 'hacker@example.com']);
-        $this->assertGuest();
+        $this->assertDatabaseHas('users', ['email' => 'budi@example.com', 'peran' => 'pemohon']);
     }
 
     public function test_tim_boleh_kosong(): void
